@@ -31,7 +31,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing['3xl'],
-    paddingTop: spacing['5xl'],
   },
   iconContainer: {
     width: 88,

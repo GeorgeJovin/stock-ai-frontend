@@ -9,8 +9,6 @@ export function useSearchStocks(query: string) {
 
     refetchInterval: 30_000,
 
-    placeholderData: (previousData) => previousData,
-
     staleTime: 15_000,
 
     retry: 1,
