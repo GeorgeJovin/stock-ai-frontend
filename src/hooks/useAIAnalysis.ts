@@ -18,7 +18,10 @@ export function useAIAnalysis(ticker: string) {
   useEffect(() => {
     const cached = getCachedAnalysis(ticker);
     if (cached) {
-      setAnalysis(cached);
+      setAnalysis({
+        ...cached,
+        isCached: true,
+      });
       setStreamingState('complete');
     }
   }, [ticker, getCachedAnalysis]);
