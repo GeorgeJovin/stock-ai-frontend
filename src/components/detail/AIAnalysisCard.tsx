@@ -54,12 +54,6 @@ const AIAnalysisCard: React.FC<AIAnalysisCardProps> = React.memo(
         <View style={styles.header}>
           <Ionicons name="sparkles" size={20} color={colors.accent} />
           <Text style={styles.headerTitle}>AI Analysis</Text>
-          {analysis?.isCached && (
-            <View style={styles.cachedBadge}>
-              <Ionicons name="checkmark-circle" size={12} color={colors.success} />
-              <Text style={styles.cachedText}>Cached</Text>
-            </View>
-          )}
         </View>
 
         {showContent ? (
@@ -166,20 +160,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.semiBold,
     color: colors.textPrimary,
     flex: 1,
-  },
-  cachedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.successLight,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-  },
-  cachedText: {
-    fontSize: 11,
-    fontFamily: fonts.medium,
-    color: colors.success,
   },
   buttonContainer: {
     alignItems: 'center',

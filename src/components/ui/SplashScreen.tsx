@@ -37,16 +37,9 @@ export function SplashScreen({ onAnimationComplete }: SplashScreenProps): React.
 
   return (
     <Animated.View style={[styles.container, animatedStyle]}>
-      {/* Centered Logo */}
       <View style={styles.logoContainer}>
-        <Image
-          source={splashIcon}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+        <Image source={splashIcon} style={styles.logo} resizeMode="contain" />
       </View>
-
-      {/* Simple Spinner */}
       <ActivityIndicator size="large" color={colors.accent} style={styles.spinner} />
     </Animated.View>
   );

@@ -6,6 +6,7 @@ import { StockHeader } from '@/components/detail/StockHeader';
 import { StatisticCard } from '@/components/detail/StatisticCard';
 import { AIAnalysisCard } from '@/components/detail/AIAnalysisCard';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { Badge } from '@/components/ui/Badge';
 import { useStockDetails } from '@/hooks/useStockDetails';
 import { useAIAnalysis } from '@/hooks/useAIAnalysis';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,50 +33,16 @@ const StockDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   const loadingSkeleton = useMemo(() => {
     if (!isLoading) return null;
     return (
-      <View style={styles.content}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.md,
-            marginBottom: spacing.md,
-          }}
-        >
-          <Skeleton width={40} height={40} style={{ borderRadius: 20 }} />
-          <Skeleton width={220} height={28} />
-        </View>
-
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
-          <Skeleton width={70} height={20} style={{ borderRadius: 4 }} />
-          <Skeleton width={40} height={20} style={{ borderRadius: 4 }} />
-        </View>
-
-        <View style={{ marginBottom: spacing.xl }}>
-          <Skeleton width={160} height={36} style={{ marginBottom: spacing.sm }} />
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: spacing.md,
-              alignItems: 'center',
-              marginTop: spacing.xs,
-            }}
-          >
-            <Skeleton width={65} height={18} />
-            <Skeleton width={85} height={24} style={{ borderRadius: 4 }} />
-          </View>
-        </View>
-
-        <View style={styles.statsSkeletonContainer}>
-          <Skeleton width={120} height={16} style={{ marginBottom: spacing.lg }} />
-          <View style={styles.statsSkeletonGrid}>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <View key={i} style={styles.statsSkeletonItem}>
-                <Skeleton width={32} height={32} borderRadius={radius.sm} />
-                <Skeleton width={70} height={12} style={{ marginTop: spacing.md }} />
-                <Skeleton width={90} height={16} style={{ marginTop: spacing.xs }} />
-              </View>
-            ))}
-          </View>
+      <View style={styles.statsSkeletonContainer}>
+        <Skeleton width={120} height={16} style={{ marginBottom: spacing.lg }} />
+        <View style={styles.statsSkeletonGrid}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <View key={i} style={styles.statsSkeletonItem}>
+              <Skeleton width={32} height={32} borderRadius={radius.sm} />
+              <Skeleton width={70} height={12} style={{ marginTop: spacing.md }} />
+              <Skeleton width={90} height={16} style={{ marginTop: spacing.xs }} />
+            </View>
+          ))}
         </View>
       </View>
     );
@@ -101,25 +68,71 @@ const StockDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
+
+      <StockHeader name={stock ? stock.name : name} onBack={() => navigation.goBack()} />
 
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: insets.top + spacing.lg,
             paddingBottom: insets.bottom + spacing['3xl'],
           },
         ]}
         showsVerticalScrollIndicator={false}
       >
         {isLoading || !stock ? (
-          loadingSkeleton
+          <View style={styles.content}>
+            <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+              <Skeleton width={70} height={20} style={{ borderRadius: 4 }} />
+              <Skeleton width={40} height={20} style={{ borderRadius: 4 }} />
+            </View>
+            <View style={{ marginBottom: spacing.xl }}>
+              <Skeleton width={160} height={36} style={{ marginBottom: spacing.sm }} />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  gap: spacing.md,
+                  alignItems: 'center',
+                  marginTop: spacing.xs,
+                }}
+              >
+                <Skeleton width={65} height={18} />
+                <Skeleton width={85} height={24} style={{ borderRadius: radius.sm }} />
+              </View>
+            </View>
+
+            {loadingSkeleton}
+          </View>
         ) : (
           <View style={styles.content}>
-            <StockHeader stock={stock} onBack={() => navigation.goBack()} />
+            <View style={styles.tickerBadge}>
+              <Text style={styles.tickerText}>{stock.ticker.replace('.NS', '')}</Text>
+              <Text style={styles.exchangeText}>NSE</Text>
+            </View>
+            <View style={styles.priceRow}>
+              <Text style={styles.price}>
+                ₹
+                {stock.price.toLocaleString('en-IN', {
+                  maximumFractionDigits: 2,
+                  minimumFractionDigits: 2,
+                })}
+              </Text>
+              <View style={styles.changeRow}>
+                <Text
+                  style={[
+                    styles.changeAbsolute,
+                    { color: stock.change >= 0 ? colors.success : colors.danger },
+                  ]}
+                >
+                  {`${stock.change >= 0 ? '+' : ''}${stock.change.toFixed(2)}`}
+                </Text>
+                <Badge value={stock.changePercent} size="lg" />
+              </View>
+            </View>
+
             <StatisticCard stock={stock} />
             <AIAnalysisCard
               streamingState={streamingState}
@@ -192,6 +205,52 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: fonts.semiBold,
     color: colors.accent,
+  },
+  tickerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  tickerText: {
+    fontSize: 13,
+    fontFamily: fonts.semiBold,
+    color: colors.accent,
+    backgroundColor: colors.accentGlow,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+  },
+  exchangeText: {
+    fontSize: 11,
+    fontFamily: fonts.medium,
+    color: colors.textTertiary,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+  },
+  priceRow: {
+    gap: spacing.sm,
+    marginBottom: spacing.xl,
+  },
+  price: {
+    fontSize: 36,
+    fontFamily: fonts.bold,
+    color: colors.textPrimary,
+    letterSpacing: -1,
+  },
+  changeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.xs,
+  },
+  changeAbsolute: {
+    fontSize: 15,
+    fontFamily: fonts.semiBold,
   },
 });
 
