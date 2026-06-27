@@ -11,6 +11,11 @@
       "backgroundColor": "#0A0A1A",
       "bundleIdentifier": "com.georgejovin.stockai"
     },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A1A"
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#0A0A1A",

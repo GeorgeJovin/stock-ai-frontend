@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import {
 } from '@expo-google-fonts/inter';
 import { AppNavigator } from '@/navigation/AppNavigator';
 import { colors } from '@/theme/colors';
+import { SplashScreen as CustomSplashScreen } from '@/components/ui/SplashScreen';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,6 +35,8 @@ export default function App(): React.JSX.Element | null {
     Inter_700Bold,
   });
 
+  const [animationFinished, setAnimationFinished] = useState(false);
+
   const onLayoutRootView = useCallback(async () => {
     if (fontsLoaded || fontError) {
       await SplashScreen.hideAsync();
@@ -55,6 +58,9 @@ export default function App(): React.JSX.Element | null {
       <QueryClientProvider client={queryClient}>
         <View style={styles.container} onLayout={onLayoutRootView}>
           <AppNavigator />
+          {!animationFinished && (
+            <CustomSplashScreen onAnimationComplete={() => setAnimationFinished(true)} />
+          )}
         </View>
       </QueryClientProvider>
     </SafeAreaProvider>
