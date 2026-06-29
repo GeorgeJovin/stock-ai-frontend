@@ -59,11 +59,17 @@ export function useAIAnalysis(ticker: string) {
         boundaryLength = 4;
       }
 
-      if (lastBoundaryIndex === -1 || lastBoundaryIndex + boundaryLength <= processedLengthRef.current) {
+      if (
+        lastBoundaryIndex === -1 ||
+        lastBoundaryIndex + boundaryLength <= processedLengthRef.current
+      ) {
         return;
       }
 
-      const completeText = responseText.substring(processedLengthRef.current, lastBoundaryIndex + boundaryLength);
+      const completeText = responseText.substring(
+        processedLengthRef.current,
+        lastBoundaryIndex + boundaryLength,
+      );
       processedLengthRef.current = lastBoundaryIndex + boundaryLength;
 
       const events = parseSSEChunk(completeText);
