@@ -3,6 +3,7 @@ import { parseSSEChunk } from '@/services/apiClient';
 import { getAnalysisStreamUrl } from '@/services/analysis.service';
 import { useAnalysisStore } from '@/store/analysis.store';
 import type { Analysis, StreamingState } from '@/types/analysis';
+import { logger } from '@/utils/helper';
 
 export function useAIAnalysis(ticker: string) {
   const [streamingState, setStreamingState] = useState<StreamingState>('idle');
@@ -37,16 +38,35 @@ export function useAIAnalysis(ticker: string) {
     const xhr = new XMLHttpRequest();
     xhrRef.current = xhr;
 
+    let buffer = '';
+
     xhr.open('GET', url);
     xhr.setRequestHeader('Accept', 'text/event-stream');
 
     xhr.onprogress = () => {
-      const newData = xhr.responseText.substring(processedLengthRef.current);
-      processedLengthRef.current = xhr.responseText.length;
-
+      const responseText = xhr.responseText;
+      const newData = responseText.substring(buffer.length);
       if (!newData) return;
 
-      const events = parseSSEChunk(newData);
+      buffer = responseText;
+
+      let lastBoundaryIndex = responseText.lastIndexOf('\n\n');
+      let boundaryLength = 2;
+
+      const crlfIndex = responseText.lastIndexOf('\r\n\r\n');
+      if (crlfIndex > lastBoundaryIndex) {
+        lastBoundaryIndex = crlfIndex;
+        boundaryLength = 4;
+      }
+
+      if (lastBoundaryIndex === -1 || lastBoundaryIndex + boundaryLength <= processedLengthRef.current) {
+        return;
+      }
+
+      const completeText = responseText.substring(processedLengthRef.current, lastBoundaryIndex + boundaryLength);
+      processedLengthRef.current = lastBoundaryIndex + boundaryLength;
+
+      const events = parseSSEChunk(completeText);
 
       for (const event of events) {
         switch (event.event) {
@@ -55,7 +75,7 @@ export function useAIAnalysis(ticker: string) {
               const parsed = JSON.parse(event.data) as { content: string };
               setStreamedText((prev) => prev + parsed.content);
             } catch (err) {
-              console.warn('Failed to parse token content:', err);
+              logger.warn('Failed to parse token content:', err);
             }
             break;
           }
@@ -65,7 +85,8 @@ export function useAIAnalysis(ticker: string) {
               setAnalysis(result);
               setStreamingState('complete');
               setCachedAnalysis(ticker, result);
-            } catch {
+            } catch (err) {
+              logger.error('Failed to parse complete event data:', event.data, err);
               setError('Failed to parse analysis result');
               setStreamingState('error');
             }
@@ -75,7 +96,8 @@ export function useAIAnalysis(ticker: string) {
             try {
               const err = JSON.parse(event.data) as { message: string };
               setError(err.message);
-            } catch {
+            } catch (err) {
+              logger.error('Failed to parse error event data:', event.data, err);
               setError('Analysis failed');
             }
             setStreamingState('error');
@@ -86,8 +108,10 @@ export function useAIAnalysis(ticker: string) {
     };
 
     xhr.onload = () => {
-      if (streamingState === 'streaming') {
-        const events = parseSSEChunk(xhr.responseText);
+      const responseText = xhr.responseText;
+      const remainingText = responseText.substring(processedLengthRef.current);
+      if (remainingText) {
+        const events = parseSSEChunk(remainingText);
         for (const event of events) {
           if (event.event === 'complete') {
             try {
@@ -96,7 +120,7 @@ export function useAIAnalysis(ticker: string) {
               setStreamingState('complete');
               setCachedAnalysis(ticker, result);
             } catch (err) {
-              console.warn('Failed to parse final analysis chunk:', err);
+              logger.error('Failed to parse final analysis chunk in onload:', event.data, err);
             }
           }
         }
@@ -115,7 +139,7 @@ export function useAIAnalysis(ticker: string) {
 
     xhr.timeout = 60_000;
     xhr.send();
-  }, [ticker, setCachedAnalysis, streamingState]);
+  }, [ticker, setCachedAnalysis]);
 
   useEffect(() => {
     return () => {
